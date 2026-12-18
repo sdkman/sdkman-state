@@ -10,6 +10,10 @@ supersedes: ["013"]
 
 # Java Supersession
 
+*Amended by [`025-protected_candidates.md`](025-protected_candidates.md): the community role is also
+refused java's registry entry, with `403` on `POST /admin/candidates` and
+`DELETE /admin/candidates/{candidate}`.*
+
 The java listing should advertise one build per release series. Since
 [`013-java_version_supersession.md`](013-java_version_supersession.md), a java `POST /versions` hides the
 rest of its series whatever the order: the posted version wins. That assumed DISCO publishes
