@@ -160,6 +160,33 @@ class ProtectedCandidateVersionAcceptanceSpec :
             }
         }
 
+        should("answer 400 rather than 403 to a community post of unregistered contrib") {
+            withCleanDatabase {
+                withTestApplication {
+                    // given: contrib is not registered
+                    registerCandidates("tomcat")
+
+                    // when: the community role posts a valid version of contrib
+                    val response = postAsCommunity(universalVersion("contrib").toJsonString())
+
+                    // then: the unknown candidate fails validation before the role is considered
+                    response.status shouldBe HttpStatusCode.BadRequest
+                }
+            }
+        }
+
+        should("answer 400 rather than 403 to a community delete of sdkcli with an empty version") {
+            withCleanDatabase {
+                withTestApplication {
+                    // when: the community role deletes sdkcli with an empty version
+                    val response = deleteAsCommunity(UniqueVersion("sdkcli", "", none(), Platform.UNIVERSAL))
+
+                    // then: validation fails before the role is considered
+                    response.status shouldBe HttpStatusCode.BadRequest
+                }
+            }
+        }
+
         should("answer 400 rather than 403 to a community post of java through the generic route") {
             withCleanDatabase {
                 withTestApplication {
