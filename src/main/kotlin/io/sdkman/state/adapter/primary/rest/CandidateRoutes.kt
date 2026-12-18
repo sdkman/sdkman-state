@@ -36,7 +36,13 @@ fun Route.adminCreateCandidateRoute(
         }
         checkCandidateBody(call.receiveText()).fold(
             ifLeft = { rejection -> call.respondRejectedBody(rejection) },
-            ifRight = { registration -> call.respondRegistration(candidateService, candidateAllowList, registration) },
+            ifRight = { registration ->
+                if (!call.mayWriteCandidate(registration.candidate)) {
+                    call.respondForbiddenFor(registration.candidate)
+                    return@post
+                }
+                call.respondRegistration(candidateService, candidateAllowList, registration)
+            },
         )
     }
 }

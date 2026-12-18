@@ -654,7 +654,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /admin/candidates:
     post:
-      description: "Register a candidate. The write is an upsert keyed on the identifier: an existing candidate has its name, description and website_url updated and its timestamp refreshed, and the identifier itself is never mutated - renaming a candidate is a delete plus a create. 201 and 200 are told apart by what the upsert reports rather than by a preceding read, so a concurrent double post cannot answer 201 twice. Registration grants publishing rights: POST /versions validates its candidate against this registry, so a newly registered candidate becomes publishable within the refresh interval, with no deploy and no restart. Admin and community tokens are admitted."
+      description: "Register a candidate. The write is an upsert keyed on the identifier: an existing candidate has its name, description and website_url updated and its timestamp refreshed, and the identifier itself is never mutated - renaming a candidate is a delete plus a create. 201 and 200 are told apart by what the upsert reports rather than by a preceding read, so a concurrent double post cannot answer 201 twice. Registration grants publishing rights: POST /versions validates its candidate against this registry, so a newly registered candidate becomes publishable within the refresh interval, with no deploy and no restart. Admin and community tokens are admitted; the community token is refused java, sdkcli, sdkrs and contrib, registered or not, with 403 after the body validates."
       security:
         - bearerAuth: []
       requestBody:
@@ -699,6 +699,12 @@ paths:
                         message: "Invalid JSON: Unexpected JSON token at offset 0"
         "401":
           description: "Unauthorized - Missing, invalid, or non-admin, non-community token"
+          content:
+            'application/json':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "Forbidden - The community token may not register java, sdkcli, sdkrs or contrib, whether or not they are registered. Answered after body validation, so an invalid body is still 400."
           content:
             'application/json':
               schema:
