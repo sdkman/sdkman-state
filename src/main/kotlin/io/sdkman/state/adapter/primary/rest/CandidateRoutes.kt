@@ -63,6 +63,10 @@ fun Route.adminDeleteCandidateRoute(
                     .requiredPathParam("candidate")
                     .mapLeft { DomainError.ValidationFailed(it.message) }
                     .bind()
+            if (!call.mayWriteCandidate(candidateId)) {
+                call.respondForbiddenFor(candidateId)
+                return@delete
+            }
             candidateService.delete(candidateId).bind()
         }.fold(
             ifLeft = { error -> call.respondDomainError(error) },

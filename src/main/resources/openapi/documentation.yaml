@@ -717,7 +717,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /admin/candidates/{candidate}:
     delete:
-      description: "Remove a candidate from the registry. Deletion is hard, not soft: a candidate carries no history worth preserving once its versions are gone, so the body is the removed record. A candidate that still has versions is refused with 409 and the count of those versions; the count is the whole guard, and no database constraint stands behind it. Deletion revokes publishing rights: POST /versions validates its candidate against this registry, so a deleted candidate stops being publishable within the refresh interval. Admin and community tokens are admitted."
+      description: "Remove a candidate from the registry. Deletion is hard, not soft: a candidate carries no history worth preserving once its versions are gone, so the body is the removed record. A candidate that still has versions is refused with 409 and the count of those versions; the count is the whole guard, and no database constraint stands behind it. Deletion revokes publishing rights: POST /versions validates its candidate against this registry, so a deleted candidate stops being publishable within the refresh interval. Admin and community tokens are admitted, but the community token is refused java, sdkcli, sdkrs and contrib with 403, whether or not they are registered or have versions."
       security:
         - bearerAuth: []
       parameters:
@@ -736,6 +736,12 @@ paths:
                 $ref: "#/components/schemas/CandidateAdminDto"
         "401":
           description: "Unauthorized - Missing, invalid, or non-admin, non-community token"
+          content:
+            'application/json':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "Forbidden - The community token may not delete java, sdkcli, sdkrs or contrib. Answered before 404 and 409, so a protected candidate with versions is 403, not 409."
           content:
             'application/json':
               schema:

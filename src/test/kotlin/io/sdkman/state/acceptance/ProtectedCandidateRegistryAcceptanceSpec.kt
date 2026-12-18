@@ -1,5 +1,7 @@
 package io.sdkman.state.acceptance
 
+import arrow.core.none
+import arrow.core.some
 import io.kotest.core.annotation.Tags
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldContain
@@ -10,8 +12,11 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.sdkman.state.domain.model.CandidateRegistration
+import io.sdkman.state.domain.model.Platform
+import io.sdkman.state.domain.model.Version
 import io.sdkman.state.support.JwtTestSupport
 import io.sdkman.state.support.insertCandidates
+import io.sdkman.state.support.insertVersions
 import io.sdkman.state.support.withCleanDatabase
 import io.sdkman.state.support.withTestApplication
 import kotlinx.serialization.json.Json
@@ -55,6 +60,21 @@ class ProtectedCandidateRegistryAcceptanceSpec :
                 setBody(body)
                 bearerAuth(token)
             }
+
+        suspend fun ApplicationTestBuilder.deleteAs(
+            token: String,
+            candidate: String,
+        ): HttpResponse = client.delete("/admin/candidates/$candidate") { bearerAuth(token) }
+
+        fun sdkcliVersion(): Version =
+            Version(
+                candidate = "sdkcli",
+                version = "5.24.1",
+                platform = Platform.UNIVERSAL,
+                url = "https://example.com/sdkcli-5.24.1.zip",
+                visible = true.some(),
+                distribution = none(),
+            )
 
         protectedCandidates.forEach { candidate ->
             should("refuse the community role registering unregistered $candidate with 403 Forbidden") {
@@ -112,6 +132,71 @@ class ProtectedCandidateRegistryAcceptanceSpec :
                     // then: the admin is unaffected and the name is listed
                     response.status shouldBe HttpStatusCode.Created
                     listed().keys shouldContain "sdkcli"
+                }
+            }
+        }
+
+        protectedCandidates.forEach { candidate ->
+            should("refuse the community role deleting registered $candidate with 403 Forbidden") {
+                withCleanDatabase {
+                    // given: the protected candidate is registered with no versions
+                    insertCandidates(registrationOf(candidate))
+
+                    withTestApplication {
+                        // when: the community role deletes it
+                        val response = deleteAs(JwtTestSupport.communityToken(), candidate)
+
+                        // then: the deletion is refused and the entry stays listed
+                        response.status shouldBe HttpStatusCode.Forbidden
+                        response.bodyAsText() shouldBe
+                            """{"error":"Forbidden","message":"Not authorized for candidate: $candidate"}"""
+                        listed().keys shouldContain candidate
+                    }
+                }
+            }
+        }
+
+        should("refuse the community role deleting sdkcli with versions with 403 Forbidden, not 409") {
+            withCleanDatabase {
+                // given: sdkcli is registered and has a version
+                insertCandidates(registrationOf("sdkcli"))
+                insertVersions(sdkcliVersion())
+
+                withTestApplication {
+                    // when: the community role deletes it
+                    val response = deleteAs(JwtTestSupport.communityToken(), "sdkcli")
+
+                    // then: the role refusal precedes the versions conflict
+                    response.status shouldBe HttpStatusCode.Forbidden
+                    listed().keys shouldContain "sdkcli"
+                }
+            }
+        }
+
+        should("refuse the community role deleting unregistered contrib with 403 Forbidden, not 404") {
+            withCleanDatabase {
+                withTestApplication {
+                    // when: the community role deletes a protected name that is not registered
+                    val response = deleteAs(JwtTestSupport.communityToken(), "contrib")
+
+                    // then: the role refusal precedes the not found
+                    response.status shouldBe HttpStatusCode.Forbidden
+                }
+            }
+        }
+
+        should("let the admin delete registered sdkrs without versions with 200 OK") {
+            withCleanDatabase {
+                // given: sdkrs is registered with no versions
+                insertCandidates(registrationOf("sdkrs"))
+
+                withTestApplication {
+                    // when: the admin deletes it
+                    val response = deleteAs(JwtTestSupport.adminToken(), "sdkrs")
+
+                    // then: the admin is unaffected and the entry leaves the listing
+                    response.status shouldBe HttpStatusCode.OK
+                    listed().keys shouldNotContain "sdkrs"
                 }
             }
         }
