@@ -60,14 +60,17 @@ class ProtectedCandidateTagAcceptanceSpec :
                     bearerAuth(JwtTestSupport.communityToken())
                 }.status
 
-        suspend fun ApplicationTestBuilder.removeStableAsCommunity(version: Version): HttpStatusCode =
+        suspend fun ApplicationTestBuilder.removeTagAsCommunity(
+            version: Version,
+            tag: String,
+        ): HttpStatusCode =
             client
                 .delete("/versions/tags") {
                     contentType(ContentType.Application.Json)
                     setBody(
                         UniqueTag(
                             candidate = version.candidate,
-                            tag = "stable",
+                            tag = tag,
                             distribution = version.distribution,
                             platform = version.platform,
                         ).toJsonString(),
@@ -101,12 +104,38 @@ class ProtectedCandidateTagAcceptanceSpec :
 
                     // when: the community role removes stable through DELETE /versions/tags
                     withTestApplication {
-                        removeStableAsCommunity(version) shouldBe HttpStatusCode.Forbidden
+                        removeTagAsCommunity(version, "stable") shouldBe HttpStatusCode.Forbidden
                     }
 
                     // then: the row still holds stable and nothing is audited
                     tagsOf(version) shouldContainExactly listOf("stable")
                     selectAuditRecordsByEmail(JwtTestSupport.COMMUNITY_EMAIL).shouldBeEmpty()
+                }
+            }
+        }
+
+        should("answer 400 rather than 403 to a community stable assignment of sdkrs with an empty version") {
+            withCleanDatabase {
+                // given: a body with an empty version for the protected sdkrs candidate
+                val emptyVersion = versionOf("sdkrs").copy(version = "")
+
+                // when: the community role assigns stable through POST /versions/tags
+                withTestApplication {
+                    // then: validation refuses the body before the protected check
+                    assignStableAsCommunity(emptyVersion) shouldBe HttpStatusCode.BadRequest
+                }
+            }
+        }
+
+        should("answer 400 rather than 403 to a community tag removal of sdkrs with an empty tag") {
+            withCleanDatabase {
+                // given: a body with an empty tag for the protected sdkrs candidate
+                val version = versionOf("sdkrs")
+
+                // when: the community role removes the empty tag through DELETE /versions/tags
+                withTestApplication {
+                    // then: validation refuses the body before the protected check
+                    removeTagAsCommunity(version, "") shouldBe HttpStatusCode.BadRequest
                 }
             }
         }
