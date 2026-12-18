@@ -12,6 +12,11 @@ every java write, on `POST /versions/java`, `DELETE /versions/java` and the tag 
 §API Contract, the §Behaviour sentence leaving java to `sdkman-contrib`, and the out-of-scope entry on
 refusing java to the community role no longer hold for java.*
 
+*Amended by [`025-protected_candidates.md`](025-protected_candidates.md): the community role is refused
+every write to the protected candidates `java`, `sdkcli`, `sdkrs` and `contrib`, their registry entries
+included. §Behaviour's "It may change every candidate", rule 3, the community column of §API Contract
+and the criterion "No other candidate is refused to the community role" no longer hold for those four.*
+
 State knows two kinds of caller today. The **admin** can do anything. A **vendor** can publish
 versions and tags for the candidates in its scope, and nothing else. Neither fits the public
 contribution path that replaces the archived `sdkman-db-migrations`: anyone opens a PR in
