@@ -45,13 +45,6 @@ class ProtectedCandidateVersionAcceptanceSpec :
                 distribution = none(),
             )
 
-        suspend fun ApplicationTestBuilder.postAsCommunity(body: String): HttpResponse =
-            client.post("/versions") {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-                bearerAuth(JwtTestSupport.communityToken())
-            }
-
         suspend fun ApplicationTestBuilder.deleteAsCommunity(uniqueVersion: UniqueVersion): HttpResponse =
             client.delete("/versions") {
                 contentType(ContentType.Application.Json)
@@ -62,13 +55,12 @@ class ProtectedCandidateVersionAcceptanceSpec :
         suspend fun ApplicationTestBuilder.postAs(
             token: String,
             body: String,
-        ): HttpStatusCode =
-            client
-                .post("/versions") {
-                    contentType(ContentType.Application.Json)
-                    setBody(body)
-                    bearerAuth(token)
-                }.status
+        ): HttpResponse =
+            client.post("/versions") {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+                bearerAuth(token)
+            }
 
         suspend fun ApplicationTestBuilder.assignTagAs(
             token: String,
@@ -84,17 +76,9 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     bearerAuth(token)
                 }.status
 
-        listOf("sdkcli", "sdkrs", "contrib").forEach { candidate ->
+        protectedCliCandidates.forEach { candidate ->
             should("refuse the community role a version post of $candidate with 403 Forbidden") {
-                val version =
-                    Version(
-                        candidate = candidate,
-                        version = "1.0.0",
-                        platform = Platform.UNIVERSAL,
-                        url = "https://example.com/$candidate-1.0.0.zip",
-                        visible = true.some(),
-                        distribution = none(),
-                    )
+                val version = universalVersion(candidate)
 
                 withCleanDatabase {
                     withTestApplication {
@@ -102,12 +86,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                         registerCandidates(candidate)
 
                         // when: the community role posts a valid version
-                        val response =
-                            client.post("/versions") {
-                                contentType(ContentType.Application.Json)
-                                setBody(version.toJsonString())
-                                bearerAuth(JwtTestSupport.communityToken())
-                            }
+                        val response = postAs(JwtTestSupport.communityToken(), version.toJsonString())
 
                         // then: the write is refused with the Forbidden body
                         response.status shouldBe HttpStatusCode.Forbidden
@@ -152,7 +131,8 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("sdkcli")
 
                     // when: the community role posts an invalid version
-                    val response = postAsCommunity(universalVersion("sdkcli").copy(version = "not a version").toJsonString())
+                    val response =
+                        postAs(JwtTestSupport.communityToken(), universalVersion("sdkcli").copy(version = "not a version").toJsonString())
 
                     // then: validation fails before the role is considered
                     response.status shouldBe HttpStatusCode.BadRequest
@@ -167,7 +147,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("tomcat")
 
                     // when: the community role posts a valid version of contrib
-                    val response = postAsCommunity(universalVersion("contrib").toJsonString())
+                    val response = postAs(JwtTestSupport.communityToken(), universalVersion("contrib").toJsonString())
 
                     // then: the unknown candidate fails validation before the role is considered
                     response.status shouldBe HttpStatusCode.BadRequest
@@ -194,7 +174,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("java")
 
                     // when: the community role posts a java build to POST /versions
-                    val response = postAsCommunity(javaVersion(Distribution.TEMURIN, "25.0.5.0+3").toJsonString())
+                    val response = postAs(JwtTestSupport.communityToken(), javaVersion(Distribution.TEMURIN, "25.0.5.0+3").toJsonString())
 
                     // then: the route points at POST /versions/java
                     response.status shouldBe HttpStatusCode.BadRequest
@@ -229,7 +209,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
 
                     // when: the community role posts and deletes every protected candidate
                     protectedCliCandidates.forEach { candidate ->
-                        postAsCommunity(universalVersion(candidate).copy(version = "2.0.0").toJsonString())
+                        postAs(JwtTestSupport.communityToken(), universalVersion(candidate).copy(version = "2.0.0").toJsonString())
                         deleteAsCommunity(UniqueVersion(candidate, "1.0.0", none(), Platform.UNIVERSAL))
                     }
                 }
@@ -248,7 +228,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("sdkcli")
 
                     // when: a vendor whose scope is sdkcli posts the version
-                    val status = postAs(JwtTestSupport.vendorToken(candidates = listOf("sdkcli")), version.toJsonString())
+                    val status = postAs(JwtTestSupport.vendorToken(candidates = listOf("sdkcli")), version.toJsonString()).status
 
                     // then: the release is accepted and tagged
                     status shouldBe HttpStatusCode.NoContent
@@ -267,7 +247,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("sdkrs")
 
                     // when: the admin posts the version and tags it stable
-                    val postStatus = postAs(JwtTestSupport.adminToken(), version.toJsonString())
+                    val postStatus = postAs(JwtTestSupport.adminToken(), version.toJsonString()).status
                     val tagStatus = assignTagAs(JwtTestSupport.adminToken(), version, "stable")
 
                     // then: both writes are accepted
@@ -288,7 +268,7 @@ class ProtectedCandidateVersionAcceptanceSpec :
                     registerCandidates("tomcat")
 
                     // when: the community role posts the version and tags it latest
-                    val postStatus = postAs(JwtTestSupport.communityToken(), version.toJsonString())
+                    val postStatus = postAs(JwtTestSupport.communityToken(), version.toJsonString()).status
                     val tagStatus = assignTagAs(JwtTestSupport.communityToken(), version, "latest")
 
                     // then: both writes are accepted
