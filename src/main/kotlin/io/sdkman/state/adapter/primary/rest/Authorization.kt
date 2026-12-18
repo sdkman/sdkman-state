@@ -10,6 +10,7 @@ import io.ktor.server.response.*
 import io.sdkman.state.adapter.primary.rest.dto.ErrorResponse
 import io.sdkman.state.application.validation.JavaPoster
 import io.sdkman.state.domain.model.JAVA_CANDIDATE
+import io.sdkman.state.domain.model.ProtectedCandidates
 import io.sdkman.state.domain.model.Role
 
 fun ApplicationCall.mayWriteCandidate(candidate: String): Boolean =
@@ -17,7 +18,7 @@ fun ApplicationCall.mayWriteCandidate(candidate: String): Boolean =
         .fromClaim(authenticatedRole())
         .map { role ->
             role == Role.ADMIN ||
-                role == Role.COMMUNITY ||
+                (role == Role.COMMUNITY && candidate !in ProtectedCandidates) ||
                 (role == Role.VENDOR && candidate in authenticatedCandidates())
         }.getOrElse { false }
 

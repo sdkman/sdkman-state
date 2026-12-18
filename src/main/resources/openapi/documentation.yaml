@@ -61,7 +61,7 @@ paths:
         "401":
           description: "Unauthorized - Missing or invalid token"
         "403":
-          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Admin and community tokens may write any candidate but java; a vendor token only its own candidates; any other role is refused. Java answers 400 before this check."
+          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. The admin token may write any candidate but java; the community token any candidate but java, sdkcli, sdkrs and contrib, which it is refused; a vendor token only its own candidates; any other role is refused. Java answers 400 before this check."
           content:
             'application/json':
               schema:
@@ -149,7 +149,7 @@ paths:
         "401":
           description: "Unauthorized - Missing or invalid token"
         "403":
-          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Admin and community tokens may write any candidate but java; a vendor token only its own candidates; any other role is refused. Java answers 400 before this check."
+          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. The admin token may write any candidate but java; the community token any candidate but java, sdkcli, sdkrs and contrib, which it is refused; a vendor token only its own candidates; any other role is refused. Java answers 400 before this check."
           content:
             'application/json':
               schema:
@@ -218,7 +218,7 @@ paths:
         "401":
           description: "Unauthorized - Missing or invalid authentication"
         "403":
-          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Java tags are admin-only: every other role is refused java, the community role and a vendor with java in scope included. For any other candidate, admin and community tokens may write it; a vendor token only its own candidates; any other role is refused."
+          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Java tags are admin-only: every other role is refused java, the community role and a vendor with java in scope included. For any other candidate, the admin token may write it; the community token is refused java, sdkcli, sdkrs and contrib and may write the rest; a vendor token only its own candidates; any other role is refused."
           content:
             'application/json':
               schema:
@@ -285,7 +285,7 @@ paths:
         "401":
           description: "Unauthorized - Missing or invalid authentication"
         "403":
-          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Java tags are admin-only: every other role is refused java, the community role and a vendor with java in scope included. For any other candidate, admin and community tokens may write it; a vendor token only its own candidates; any other role is refused."
+          description: "Forbidden - Vendor not authorized for this candidate, or a role not admitted. Java tags are admin-only: every other role is refused java, the community role and a vendor with java in scope included. For any other candidate, the admin token may write it; the community token is refused java, sdkcli, sdkrs and contrib and may write the rest; a vendor token only its own candidates; any other role is refused."
           content:
             'application/json':
               schema:
