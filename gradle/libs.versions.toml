@@ -8,7 +8,7 @@ detekt-plugin = "1.23.8"
 # Libraries
 ktor = "3.6.3"
 logback = "1.6.8"
-exposed = "1.6.1"
+exposed = "1.6.2"
 flyway = "13.14.0"
 postgres = "42.7.15"
 arrow = "2.4.0"
