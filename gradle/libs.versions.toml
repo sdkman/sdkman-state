@@ -1,12 +1,12 @@
 [versions]
 # Plugins
 kotlin = "2.5.0"
-ktor-plugin = "3.6.2"
+ktor-plugin = "3.6.3"
 ktlint-plugin = "15.0.1"
 detekt-plugin = "1.23.8"
 
 # Libraries
-ktor = "3.6.2"
+ktor = "3.6.3"
 logback = "1.6.8"
 exposed = "1.6.1"
 flyway = "13.14.0"
